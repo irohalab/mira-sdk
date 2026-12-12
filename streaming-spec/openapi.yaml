@@ -1754,6 +1754,9 @@ components:
         threadTitle:
           type: string
           nullable: true
+        abstract:
+          type: string
+          nullable: true
         threadType:
           $ref: '#/components/schemas/ThreadType'
         content:
