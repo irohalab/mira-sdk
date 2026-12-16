@@ -16,6 +16,8 @@ servers:
 tags:
   - name: Account
     description: Current-account and legacy-account information.
+  - name: Almanac
+    description: Markdown announcements, recommended bangumi, articles, and static pages.
   - name: Announce
     description: Time-limited announcements.
   - name: Bangumi
@@ -61,6 +63,128 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LegacyNameResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /almanac/home:
+    get:
+      tags:
+        - Almanac
+      operationId: getAlmanacHome
+      summary: Get active home page banners and recommended bangumi
+      description: >-
+        Returns active, published showcase items permitted for the caller's role.
+        For authenticated users, dismissed banners are excluded.
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Active home showcase grouped by slot.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlmanacHomeResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /almanac/entries:
+    get:
+      tags:
+        - Almanac
+      operationId: listAlmanacEntries
+      summary: List published almanac entries visible to the authenticated user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: type
+          in: query
+          schema:
+            $ref: '#/components/schemas/AlmanacEntryType'
+        - name: keyword
+          in: query
+          description: Case-insensitive title or bangumi name filter.
+          schema:
+            type: string
+        - name: includeStatic
+          in: query
+          description: Include `static_page` entries when `type` is omitted.
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/Offset'
+        - name: limit
+          in: query
+          description: Values outside 1 through 100 fall back to 20.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Paginated published entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAlmanacEntries'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /almanac/entries/{slugOrId}:
+    get:
+      tags:
+        - Almanac
+      operationId: getAlmanacEntry
+      summary: Get a single published almanac entry by slug or UUID
+      description: Returns 404 when the entry does not exist, is a draft, or exceeds the caller's role.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: slugOrId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Full published entry including raw Markdown content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlmanacEntryDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /almanac/entries/{id}/dismiss:
+    post:
+      tags:
+        - Almanac
+      operationId: dismissAlmanacEntry
+      summary: Dismiss a home banner or recommendation for the current user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Dismissal recorded.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -118,11 +242,12 @@ paths:
         - $ref: '#/components/parameters/Limit100'
         - name: orderBy
           in: query
+          description: Sort field. Defaults to `relevance` when `keyword` is non-empty and `orderBy` is omitted; otherwise defaults to `airDate`.
           schema:
             type: string
             enum:
               - airDate
-            default: airDate
+              - relevance
         - name: sort
           in: query
           schema:
@@ -142,6 +267,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedBangumi'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1376,6 +1503,215 @@ components:
               $ref: '#/components/schemas/EpisodeSummary'
             bangumi:
               $ref: '#/components/schemas/BangumiSummary'
+
+    AlmanacEntryType:
+      type: string
+      enum:
+        - text_banner
+        - image_banner
+        - bangumi_recommend
+        - article
+        - static_page
+
+    AlmanacMinRole:
+      type: string
+      enum:
+        - Public
+        - Guest
+        - Invited
+        - Admin
+        - SuperAdmin
+
+    AlmanacTextBanner:
+      type: object
+      required:
+        - id
+        - slug
+        - type
+        - title
+        - sortOrder
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        type:
+          type: string
+          enum:
+            - text_banner
+        title:
+          type: string
+        sortOrder:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+
+    AlmanacImageBanner:
+      type: object
+      required:
+        - id
+        - slug
+        - type
+        - title
+        - bannerImageUrl
+        - sortOrder
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        type:
+          type: string
+          enum:
+            - image_banner
+        title:
+          type: string
+        bannerImageUrl:
+          type: string
+        sortOrder:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+
+    AlmanacBangumiRecommend:
+      type: object
+      required:
+        - id
+        - slug
+        - type
+        - title
+        - content
+        - bangumiId
+        - bangumi
+        - sortOrder
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        type:
+          type: string
+          enum:
+            - bangumi_recommend
+        title:
+          type: string
+        content:
+          type: string
+        bangumiId:
+          type: string
+          format: uuid
+        bangumi:
+          $ref: '#/components/schemas/BangumiSummary'
+        sortOrder:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+
+    AlmanacHomeResponse:
+      type: object
+      required:
+        - textBanners
+        - imageBanner
+        - bangumiRecommends
+      properties:
+        textBanners:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/AlmanacTextBanner'
+        imageBanner:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/AlmanacImageBanner'
+        bangumiRecommends:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlmanacBangumiRecommend'
+
+    AlmanacEntrySummary:
+      type: object
+      required:
+        - id
+        - slug
+        - type
+        - title
+        - minRole
+        - sortOrder
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        type:
+          $ref: '#/components/schemas/AlmanacEntryType'
+        title:
+          type: string
+        minRole:
+          $ref: '#/components/schemas/AlmanacMinRole'
+        bannerImageUrl:
+          type: string
+          nullable: true
+        bangumiId:
+          type: string
+          format: uuid
+          nullable: true
+        bangumi:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/BangumiSummary'
+        sortOrder:
+          type: integer
+        startTime:
+          type: string
+          format: date-time
+          nullable: true
+        endTime:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AlmanacEntryDetail:
+      allOf:
+        - $ref: '#/components/schemas/AlmanacEntrySummary'
+        - type: object
+          required:
+            - content
+          properties:
+            content:
+              type: string
+
+    PaginatedAlmanacEntries:
+      type: object
+      required:
+        - data
+        - total
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlmanacEntrySummary'
+        total:
+          type: integer
 
     Announce:
       type: object
