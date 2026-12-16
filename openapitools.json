@@ -17,8 +17,8 @@
           "supportES6": "true",
           "serviceSuffix": "Mira",
           "useSquareBracketsInArrayNames": "true",
-          "ngPackagrVersion": "21.2.15",
-          "ngVersion": "21.2.15"
+          "ngPackagrVersion": "22.3.2",
+          "ngVersion": "22.3.2"
         }
       },
       "fetch": {
