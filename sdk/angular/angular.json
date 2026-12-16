@@ -6,20 +6,21 @@
     "mira-sdk-angular": {
       "projectType": "library",
       "root": "projects/mira-sdk-angular",
-      "sourceRoot": "projects/mira-sdk-angular/src",
+      "sourceRoot": "projects/mira-sdk-angular",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
-            "project": "projects/mira-sdk-angular/ng-package.json"
+            "tsConfig": "projects/mira-sdk-angular/tsconfig.lib.json",
+            "outputPath": "dist/mira-sdk-angular"
           },
           "configurations": {
             "production": {
               "tsConfig": "projects/mira-sdk-angular/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/mira-sdk-angular/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
           "defaultConfiguration": "production"
