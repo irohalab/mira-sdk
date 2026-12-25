@@ -401,6 +401,12 @@ paths:
         - Episode
       operationId: updateWatchProgress
       summary: Create or update watch progress
+      description: >-
+        A successful response confirms the local save. For favorited titles,
+        watched episodes are added to Mira and explicit unwatch updates remove
+        the corresponding upstream favorite. Failed writes are retried on the
+        same user's next sync-enabled watch update or batch, even for another
+        episode. `syncToUpstream=false` neither queues nor retries upstream writes.
       security:
         - bearerAuth: []
       parameters:
@@ -434,9 +440,13 @@ paths:
       operationId: syncWatchProgress
       summary: Synchronize a batch of watch-history records
       description: >-
-        Invalid records are ignored. When no valid records remain, the current
-        implementation returns 200 without a response body; normal success
-        returns `changedFavorites`.
+        Invalid records are ignored. Only newly finished episodes can mark a
+        title watched. Normal success returns the local `changedFavorites`; an
+        empty or entirely invalid batch returns a 200 acknowledgment. Upstream
+        failures do not roll back local history. Unconfirmed writes are retried
+        on the same user's next sync-enabled watch update or batch, even for
+        another episode. `syncToUpstream=false` neither queues nor retries
+        upstream writes.
       security:
         - bearerAuth: []
       parameters:
