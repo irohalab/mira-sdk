@@ -1365,6 +1365,24 @@ components:
             bangumi:
               $ref: '#/components/schemas/IdReference'
 
+    SubtitleTrack:
+      type: object
+      required: [language, origin, format, url]
+      properties:
+        language:
+          type: string
+          description: BCP-47 language tag.
+          example: zh-Hans
+        origin:
+          type: string
+          enum: [ai]
+        format:
+          type: string
+          enum: [vtt, srt]
+        url:
+          type: string
+          description: Playable subtitle URL, relative or absolute like the video URL.
+
     VideoFile:
       type: object
       required:
@@ -1411,6 +1429,11 @@ components:
           nullable: true
           items:
             type: string
+        subtitleTracks:
+          type: array
+          description: Selectable translations timed to this release. Does not include archived sources.
+          items:
+            $ref: '#/components/schemas/SubtitleTrack'
 
     EpisodeSummary:
       type: object
