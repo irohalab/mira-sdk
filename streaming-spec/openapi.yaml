@@ -555,6 +555,7 @@ paths:
         - Favorite
       operationId: listFavorites
       summary: List favorites by status
+      description: When ordering by updateTime, the default direction is descending and ties are resolved by favorite ID in the same direction.
       security:
         - bearerAuth: []
       parameters:
@@ -716,7 +717,7 @@ paths:
         - Favorite
       operationId: checkFavorite
       summary: Check whether a Bangumi is favorited
-      description: Refreshes the favorite's check time when it exists.
+      description: Refreshes only the check time, without changing the favorite's status or update time.
       security:
         - bearerAuth: []
       parameters:
@@ -1286,9 +1287,11 @@ components:
         status:
           $ref: '#/components/schemas/FavoriteStatus'
         updateTime:
+          description: When the favorite was created or its status last changed, including through synchronization.
           type: string
           format: date-time
         checkTime:
+          description: When the favorite was last checked or saved through the favorite API.
           type: string
           format: date-time
         itemId:
